@@ -4,9 +4,11 @@ Pre-execution verification for agent payments. Bind a payment's intent to its
 execution, and mint a **Trust Receipt** anyone can verify **offline** — for an
 ALLOW *and* for a DENY.
 
-Swap the destination between intent and execution and you get a **signed DENY**,
-not a silent pass. Verify any receipt with only the published key — no call to
-Stvor, no trust in its server, just the math.
+When the API receives a payment payload that differs from the recorded intent, it can return a signed DENY. Verify receipt signatures offline using the trusted keyset and, for agent-committed receipts, the included agent proof.
+
+**Status.** This repository contains the public payment verification implementation. [Site source](https://github.com/sapogeth/pr_stvor) · [Hackathon prototype](https://github.com/sapogeth/nous-stvor) · [Earlier messaging research](https://github.com/sapogeth/stvor)
+
+The verifier records an intent and returns a decision and signed receipt. The calling application enforces that decision and executes payment on its own rail. Offline verification checks the receipt against a trusted public key. Settlement evidence depends on what the integration supplies.
 
 ## Packages
 
@@ -22,7 +24,7 @@ Stvor, no trust in its server, just the math.
 ## Quickstart
 
 ```bash
-bun install
+bun install --frozen-lockfile
 bun run --cwd stvor-api dev     # local dev (STVOR_DEV=1 open mode)
 bun run example:orbserv         # in another terminal, with the API running
 bun test
@@ -37,6 +39,10 @@ commit(payment, agentKey)      # freeze intent, signed by the agent, before fund
       → settle(id, txHash)         # attach the on-chain tx → settlement receipt
         → verifyReceipt(r, { keys })   # anyone verifies offline
 ```
+
+## Client behavior during API outages
+
+The TypeScript client defaults to `onError: "allow"` for transport failures and marks the returned decision `degraded: true` with `receipt: null`. Payment integrations that require a verified decision should configure `onError: "deny"` or `onError: "throw"` and require a valid receipt before executing the transfer. [Client tests](stvor-sdk/test/failmode.test.ts)
 
 ## Docs
 
