@@ -1,14 +1,28 @@
-# Stvor
+# Stvor Core
 
-Pre-execution verification for agent payments. Bind a payment's intent to its
-execution, and mint a **Trust Receipt** anyone can verify **offline** — for an
-ALLOW *and* for a DENY.
+A Fastify and SQLite service for checking agent-payment intent before execution and issuing receipts that can be verified offline.
 
-When the API receives a payment payload that differs from the recorded intent, it can return a signed DENY. Verify receipt signatures offline using the trusted keyset and, for agent-committed receipts, the included agent proof.
+<picture>
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/visuals/workflow-mobile.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/visuals/workflow.png">
+  <source media="(max-width: 600px)" srcset="docs/visuals/workflow-mobile.gif">
+  <img src="docs/visuals/workflow.gif" alt="Record intended payment, compare the live payload, then verify the signed receipt offline." width="1200">
+</picture>
 
-**Status.** This repository contains the public payment verification implementation. [Site source](https://github.com/sapogeth/pr_stvor) · [Hackathon prototype](https://github.com/sapogeth/nous-stvor) · [Earlier messaging research](https://github.com/sapogeth/stvor)
+[Contract](CONTRACT.md) · [Test vectors](fixtures/) · [Deployment](DEPLOY.md) · [Stvor website](https://stvor.xyz)
 
-The verifier records an intent and returns a decision and signed receipt. The calling application enforces that decision and executes payment on its own rail. Offline verification checks the receipt against a trusted public key. Settlement evidence depends on what the integration supplies.
+## Quick start
+
+```sh
+bun install --frozen-lockfile
+bun test
+```
+
+The local review passed **59 tests** at `93088d0`, including receipt vectors, API and client behavior, and the offline CLI. For an integration rehearsal, start the local API with `bun run --cwd stvor-api dev`, then run `bun run example:orbserv` in another terminal.
+
+## Architecture
+
+The service records an intent and returns a decision and signed receipt when the caller verifies the live payload. The calling application enforces the decision and pays on its own rail. The published verifier checks receipts offline against trusted public keys. The API contract documents the optional settlement step and the client’s degraded response during outages. [Wire contract](CONTRACT.md)
 
 ## Packages
 
@@ -20,15 +34,6 @@ The verifier records an intent and returns a decision and signed receipt. The ca
 | `stvor-verify` | `stvor-verify` CLI — offline receipt checker. |
 | `verifier/` | Single-page browser verifier (paste receipt + key → verdict, fully client-side). |
 | `examples/orbserv` | Reference partner integration (~20 lines). |
-
-## Quickstart
-
-```bash
-bun install --frozen-lockfile
-bun run --cwd stvor-api dev     # local dev (STVOR_DEV=1 open mode)
-bun run example:orbserv         # in another terminal, with the API running
-bun test
-```
 
 ## The flow
 
@@ -55,3 +60,7 @@ The TypeScript client defaults to `onError: "allow"` for transport failures and 
 ES256 / P-256 / IEEE-P1363, frozen. Any standard JOSE / WebCrypto verifier
 accepts a Trust Receipt from the published JWK. Keys rotate via an append-only
 keyset (`/.well-known/stvor-keys.json`), so old receipts keep verifying.
+
+### Related Stvor work
+
+[Website source](https://github.com/sapogeth/pr_stvor) · [Hackathon prototype](https://github.com/sapogeth/nous-stvor) · [Earlier messaging research](https://github.com/sapogeth/stvor)
